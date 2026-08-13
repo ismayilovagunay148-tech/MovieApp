@@ -12,6 +12,8 @@ class MovieDetailController: BaseController {
     private let viewModel: MovieDetailViewModel
     private let favoritesViewModel = FavoritesViewModel()
     private var isFavorite = false
+    private let movieId: Int
+    private let initialIsFavorite: Bool?
     
     private lazy var scrollView: UIScrollView = {
         let sv = UIScrollView()
@@ -36,12 +38,12 @@ class MovieDetailController: BaseController {
     }()
     
     private lazy var favoriteButton: UIButton = {
-        let button = UIButton(type: .system)
+        let button = UIButton(type: .custom)
         button.setImage(UIImage(systemName: "bookmark"), for: .normal)
         button.setImage(UIImage(systemName: "bookmark.fill"), for: .selected)
-        button.tintColor = .systemRed
+        button.tintColor = .black
         button.backgroundColor = .systemBackground
-        button.layer.cornerRadius = 25
+        button.layer.cornerRadius = 20
         button.layer.shadowColor = UIColor.black.cgColor
         button.layer.shadowOffset = CGSize(width: 0, height: 2)
         button.layer.shadowRadius = 4
@@ -127,7 +129,9 @@ class MovieDetailController: BaseController {
         return cv
     }()
     
-    init(movieId: Int) {
+    init(movieId: Int, initialIsFavorite: Bool? = nil) {
+        self.movieId = movieId
+        self.initialIsFavorite = initialIsFavorite
         self.viewModel = MovieDetailViewModel(movieId: movieId)
         super.init(nibName: nil, bundle: nil)
     }
@@ -263,7 +267,11 @@ class MovieDetailController: BaseController {
     }
     
     private func checkFavoriteStatus() {
-        guard let movieId = viewModel.movieDetail?.id else { return }
+        if let initialIsFavorite {
+            isFavorite = initialIsFavorite
+            favoriteButton.isSelected = initialIsFavorite
+            return
+        }
         
         favoritesViewModel.isFavorite(movieId: movieId) { [weak self] isFavorite in
             self?.isFavorite = isFavorite
@@ -276,19 +284,21 @@ class MovieDetailController: BaseController {
         
         let favoriteMovie = FavoriteMovie(from: movie)
         
+        isFavorite.toggle()
+        favoriteButton.isSelected = isFavorite
+        
+        UIView.animate(withDuration: 0.1, animations: {
+            self.favoriteButton.transform = CGAffineTransform(scaleX: 1.3, y: 1.3)
+        }) { _ in
+            UIView.animate(withDuration: 0.1) {
+                self.favoriteButton.transform = .identity
+            }
+        }
+        
         favoritesViewModel.toggleFavorite(movie: favoriteMovie) { [weak self] success in
-            if success {
+            if !success {
                 self?.isFavorite.toggle()
                 self?.favoriteButton.isSelected = self?.isFavorite ?? false
-                
-                // Add animation
-                UIView.animate(withDuration: 0.1, animations: {
-                    self?.favoriteButton.transform = CGAffineTransform(scaleX: 1.3, y: 1.3)
-                }) { _ in
-                    UIView.animate(withDuration: 0.1) {
-                        self?.favoriteButton.transform = .identity
-                    }
-                }
             }
         }
     }
@@ -333,4 +343,3 @@ extension UIImageView {
         }.resume()
     }
 }
-

@@ -133,7 +133,7 @@ class FavoritesController: BaseController {
     }
     
     private func navigateToMovieDetail(movieId: Int) {
-        let detailVC = MovieDetailController(movieId: movieId)
+        let detailVC = MovieDetailController(movieId: movieId, initialIsFavorite: true)
         navigationController?.pushViewController(detailVC, animated: true)
     }
 }
